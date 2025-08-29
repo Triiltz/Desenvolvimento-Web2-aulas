@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Bolão da Copa</title>
+</head>
+
+<body>
+    <p id="mensagem"></p>
+
+    <form id="formBolao" method="GET" action="/publish">
+        Digite seu nome:
+        <input type="text" name="nome" />
+        <br />
+
+        Digite sua cidade:
+        <input type="text" id="cidade" name="cidade" />
+        <button type="button" onclick="buscarCidade()">Preencher automaticamente</button>
+        <br />
+
+
+        Digite o campeão (ou arraste uma das bandeiras para cá):
+        <input type="text" name="campeao" ondrop="dropBandeira(event)" ondragover="allowDrop(event)" />
+        <br />
+
+        <p>
+        <img id="brFlag" src="flags/Brazil-orb.png" alt="Brasil" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="caFlag" src="flags/Canada-orb.png" alt="Canadá" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="itFlag" src="flags/Italy-orb.png" alt="Itália" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="paFlag" src="flags/Paraguay-orb.png" alt="Paraguai" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="peFlag" src="flags/Peru-orb.png" alt="Peru" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="esFlag" src="flags/Spain-orb.png" alt="Espanha" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="suFlag" src="flags/Sweden-orb.png" alt="Suécia" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="siFlag" src="flags/Switzerland-orb.png" alt="Suíca" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+        <img id="euFlag" src="flags/United-States-orb.png" alt="Estados Unidos" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+       <img id="urFlag" src="flags/Uruguay-orb.png" alt="Uruguai" draggable="true" ondragstart="dragBandeira(event)" width="24" height="24" />
+       </p>
+        <br />
+
+        <button type="button" onclick="enviarFormulario()">Enviar</button>
+        <br />
+
+    </form>
+
+    <script>
+        var x = document.getElementById("mensagem");
+        var idChosenFlag = "undefined";
+        if (typeof (Storage) !== "undefined") {
+            x.innerHTML = localStorage.getItem("ultimaAposta");
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function dragBandeira(ev) {
+            ev.dataTransfer.setData("campeao", ev.target.alt);
+            ev.dataTransfer.setData("id", ev.target.id);
+        }
+
+        function dropBandeira(ev) {
+            ev.preventDefault();
+            if(idChosenFlag !== "undefined") {
+                document.getElementById(idChosenFlag).style.display = "inline-block";
+            }
+            var data = ev.dataTransfer.getData("campeao");
+            idChosenFlag = ev.dataTransfer.getData("id");
+            ev.target.value = data;
+            document.getElementById(idChosenFlag).style.display = "none";
+        }
+        var w = undefined;
+        function enviarFormulario() {
+            x.innerHTML = "Aguarde, processando...";
+            if (typeof (Worker) !== "undefined") {
+                if (w == undefined) {
+                    w = new Worker("cripto.js");
+                    w.onmessage = function (event) {
+                        criptografiaConcluida(event.data);
+                    };
+                }
+            } else {
+                criptografiaConcluida(1);
+            }
+        }
+
+        function criptografiaConcluida(chave) {
+            w.terminate();
+            w = undefined;
+            document.getElementById("formBolao").submit();
+            var d = new Date();
+            var lembrete = "Você já submeteu uma aposta em " + d;
+            if (typeof (Storage) !== "undefined") {
+                localStorage.setItem("ultimaAposta", lembrete);
+            }
+            x.innerHTML = "Obrigado pela aposta! Chave criptográfica = " + chave;
+        }
+
+        function buscarCidade() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(posicaoEncontrada, mostrarErro);
+            } else {
+                x.innerHTML = "Geolocalização não funciona neste navegador";
+            }
+        }
+
+        function posicaoEncontrada(posicao) {
+            var url = "http://nominatim.openstreetmap.org/reverse?lat=" + posicao.coords.latitude + "&lon=" + posicao.coords.longitude + "&format=json&json_callback=mostrarCidade";
+            var script = document.createElement('script');
+            script.src = url;
+            document.body.appendChild(script);
+        }
+
+        function mostrarCidade(infoPosicao) {
+            document.getElementById("cidade").value = infoPosicao.address.city;
+        }
+
+        function mostrarErro(erro) {
+            switch (erro.code) {
+                case erro.PERMISSION_DENIED:
+                    x.innerHTML = "User negou a permissão para geolocalização."
+                    break;
+                case erro.POSITION_UNAVAILABLE:
+                    x.innerHTML = "Informação de localização indisponível."
+                    break;
+                case erro.TIMEOUT:
+                    x.innerHTML = "O tempo limite para a localização esgotou."
+                    break;
+                case erro.UNKNOWN_ERROR:
+                    x.innerHTML = "Um erro desconhecido ocorreu."
+                    break;
+            }
+        }
+    </script>
+</body>
+</html>
